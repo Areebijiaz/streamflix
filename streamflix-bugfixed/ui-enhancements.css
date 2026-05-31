@@ -1,0 +1,1004 @@
+/* ================================================================
+   StreamFlix — ui-enhancements.css
+   Feature additions:
+   1. Local fallback poster images (SVG-based CDN fallbacks)
+   2. Skeleton loading cards
+   3. Better mobile layout + swipe gestures
+   4. Dark/Light mode toggle
+   5. Hover video preview popup
+   6. Better hero banner (genre tags + match score)
+   ================================================================ */
+
+/* ══════════════════════════════════════════════════════════════
+   1. FALLBACK IMAGE STYLES — canvas-based local fallback
+   ══════════════════════════════════════════════════════════════ */
+.img-fallback {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2a0a0a 50%, #1a1a1a 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #666; text-align: center;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   2. SKELETON LOADING CARDS
+   ══════════════════════════════════════════════════════════════ */
+.skeleton-card {
+  flex: 0 0 calc(20% - 4px);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--dark3);
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+.skeleton-card .sk-poster {
+  width: 100%;
+  aspect-ratio: 2/3;
+  background: linear-gradient(90deg, #1e1e1e 0%, #2d2d2d 40%, #242424 60%, #1e1e1e 100%);
+  background-size: 300% 100%;
+  animation: sf-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-card .sk-title {
+  height: 12px;
+  margin: 8px 8px 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1e1e1e 0%, #2d2d2d 40%, #242424 60%, #1e1e1e 100%);
+  background-size: 300% 100%;
+  animation: sf-skeleton-shimmer 1.6s ease-in-out infinite 0.1s;
+}
+
+.skeleton-card .sk-meta {
+  height: 10px;
+  width: 60%;
+  margin: 0 8px 10px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #1e1e1e 0%, #2d2d2d 40%, #242424 60%, #1e1e1e 100%);
+  background-size: 300% 100%;
+  animation: sf-skeleton-shimmer 1.6s ease-in-out infinite 0.2s;
+}
+
+@keyframes sf-skeleton-shimmer {
+  0%   { background-position: 300% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* Loading state for entire row */
+.row-loading .cards-track {
+  pointer-events: none;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   3. BETTER MOBILE LAYOUT + TOUCH SWIPE
+   ══════════════════════════════════════════════════════════════ */
+
+/* Swipe indicator fade — replaces arrow buttons on mobile */
+@media (max-width: 768px) {
+  /* Larger mobile cards — 2.5 per screen for proper touch UX */
+  .movie-card {
+    flex: 0 0 calc(40% - 4px) !important;
+    min-width: 140px;
+  }
+  .cw-card {
+    flex: 0 0 calc(40% - 4px) !important;
+  }
+  .top10-card {
+    flex: 0 0 calc(45% - 4px) !important;
+  }
+  .skeleton-card {
+    flex: 0 0 calc(40% - 4px) !important;
+  }
+
+  /* Hide arrow buttons on mobile — use native touch scroll */
+  .slide-btn {
+    display: none !important;
+  }
+
+  /* Add swipe hint gradient on right edge */
+  .cards-track-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 40px;
+    background: linear-gradient(to right, transparent, rgba(0,0,0,0.6));
+    pointer-events: none;
+    z-index: 5;
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* Better momentum scrolling */
+  .cards-track {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 16px;
+    padding-bottom: 4px;
+  }
+
+  /* Touch-friendly card info always visible on mobile */
+  .movie-card-overlay {
+    opacity: 0.85 !important;
+  }
+
+  .movie-card-info {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    padding: 8px;
+  }
+
+  .card-btns {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .card-btn {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 12px !important;
+  }
+
+  .card-title {
+    font-size: 11px !important;
+  }
+
+  /* Row header — smaller on mobile */
+  .row-title {
+    font-size: 1rem !important;
+  }
+
+  /* Hero improvements on mobile */
+  .hero-banner {
+    min-height: 55vh;
+  }
+
+  .hero-title {
+    font-size: 1.6rem !important;
+    line-height: 1.2;
+  }
+
+  .hero-desc {
+    font-size: 13px !important;
+    -webkit-line-clamp: 2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Genre tags row in hero */
+  .hero-genre-tags {
+    gap: 6px !important;
+    flex-wrap: wrap;
+  }
+
+  .hero-genre-tag {
+    font-size: 10px !important;
+    padding: 3px 8px !important;
+  }
+
+  /* Hero match score on mobile */
+  .hero-match-score {
+    font-size: 13px !important;
+  }
+
+  /* Hero buttons stacked better */
+  .hero-btns {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .movie-card {
+    flex: 0 0 calc(45% - 4px) !important;
+    min-width: 120px;
+  }
+
+  .hero-title {
+    font-size: 1.4rem !important;
+  }
+
+  .content-section {
+    margin-bottom: 24px;
+  }
+
+  .row-title {
+    font-size: 0.9rem !important;
+  }
+}
+
+/* Swipe gesture visual feedback */
+.swipe-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  transform: scale(0);
+  animation: swipe-ripple-anim 0.4s ease-out;
+  pointer-events: none;
+  z-index: 20;
+}
+
+@keyframes swipe-ripple-anim {
+  to { transform: scale(2.5); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   4. DARK / LIGHT MODE TOGGLE
+   ══════════════════════════════════════════════════════════════ */
+
+/* Theme toggle button in nav */
+.theme-toggle-btn {
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  background: var(--dark4);
+  transition: background 0.3s;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.theme-toggle-btn .toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.theme-toggle-btn .toggle-thumb::before {
+  content: '🌙';
+}
+
+/* Light mode overrides */
+[data-theme="light"] {
+  --black: #f0f0f0;
+  --dark: #e8e8e8;
+  --dark2: #dedede;
+  --dark3: #d0d0d0;
+  --dark4: #bbb;
+  --gray: #555;
+  --gray2: #666;
+  --white: #111;
+  --font: 'Netflix Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+[data-theme="light"] body {
+  background: #f0f0f0;
+  color: #111;
+}
+
+[data-theme="light"] .top-nav {
+  background: rgba(240, 240, 240, 0.95) !important;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .top-nav.transparent {
+  background: linear-gradient(to bottom, rgba(240,240,240,0.95), transparent) !important;
+}
+
+[data-theme="light"] .nav-logo,
+[data-theme="light"] .brand-logo {
+  color: var(--red) !important;
+}
+
+[data-theme="light"] .nav-links a {
+  color: #333 !important;
+}
+
+[data-theme="light"] .nav-search-btn,
+[data-theme="light"] .notif-btn,
+[data-theme="light"] #hamburger-btn {
+  color: #333 !important;
+}
+
+[data-theme="light"] .movie-card img {
+  filter: brightness(0.95);
+}
+
+[data-theme="light"] .movie-card-overlay {
+  background: linear-gradient(to top, rgba(240,240,240,0.97) 0%, transparent 60%);
+}
+
+[data-theme="light"] .movie-card-info .card-title,
+[data-theme="light"] .movie-card-info .card-meta {
+  color: #111;
+}
+
+[data-theme="light"] .card-btn {
+  border-color: rgba(0,0,0,0.4);
+  background: rgba(240,240,240,0.8);
+  color: #111;
+}
+
+[data-theme="light"] .card-btn.play {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+
+[data-theme="light"] .content-section {
+  background: transparent;
+}
+
+[data-theme="light"] .row-title {
+  color: #111;
+}
+
+[data-theme="light"] .hero-title,
+[data-theme="light"] .hero-desc,
+[data-theme="light"] .hero-series-badge,
+[data-theme="light"] .hero-rank {
+  color: #fff; /* keep hero text white since hero bg is dark image */
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+[data-theme="light"] .auth-box {
+  background: rgba(0,0,0,0.75);
+}
+
+[data-theme="light"] .modal-box {
+  background: #e8e8e8;
+  color: #111;
+}
+
+[data-theme="light"] .modal-title,
+[data-theme="light"] .modal-meta,
+[data-theme="light"] .modal-desc,
+[data-theme="light"] .modal-cast {
+  color: #111;
+}
+
+[data-theme="light"] .tag {
+  background: rgba(0,0,0,0.1);
+  color: #333;
+  border: 1px solid rgba(0,0,0,0.2);
+}
+
+[data-theme="light"] .search-bar-wrap {
+  background: #f0f0f0;
+  border-bottom: 1px solid rgba(0,0,0,0.15);
+}
+
+[data-theme="light"] .search-input {
+  color: #111;
+  background: transparent;
+}
+
+[data-theme="light"] .search-close {
+  color: #333;
+}
+
+[data-theme="light"] .toast {
+  background: rgba(30,30,30,0.95);
+  color: #fff;
+}
+
+[data-theme="light"] .slide-btn {
+  background: rgba(240,240,240,0.85);
+  color: #111;
+}
+
+[data-theme="light"] .home-content-wrap {
+  background: #f0f0f0;
+}
+
+[data-theme="light"] .profile-dropdown {
+  background: #e0e0e0;
+  border: 1px solid rgba(0,0,0,0.15);
+}
+
+[data-theme="light"] .dropdown-links a {
+  color: #333;
+}
+
+[data-theme="light"] .dropdown-links a:hover {
+  color: #111;
+  background: rgba(0,0,0,0.07);
+}
+
+[data-theme="light"] .genre-tab {
+  background: rgba(0,0,0,0.07);
+  color: #333;
+  border-color: rgba(0,0,0,0.2);
+}
+
+[data-theme="light"] .genre-tab:hover,
+[data-theme="light"] .genre-tab.active {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+
+[data-theme="light"] .notif-panel {
+  background: #e8e8e8;
+  border: 1px solid rgba(0,0,0,0.15);
+}
+
+[data-theme="light"] .notif-panel-header {
+  color: #111;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .notif-title { color: #111; }
+[data-theme="light"] .notif-sub { color: #555; }
+
+/* Light mode active toggle state */
+[data-theme="light"] .theme-toggle-btn {
+  background: #cce4ff;
+}
+
+[data-theme="light"] .theme-toggle-btn .toggle-thumb {
+  transform: translateX(16px);
+  background: #1a6cc4;
+}
+
+[data-theme="light"] .theme-toggle-btn .toggle-thumb::before {
+  content: '☀️';
+}
+
+/* Theme transition */
+body,
+.top-nav,
+.modal-box,
+.movie-card-overlay,
+.auth-box,
+.profile-dropdown,
+.notif-panel,
+.genre-tab,
+.home-content-wrap {
+  transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   5. HOVER VIDEO PREVIEW POPUP
+   ══════════════════════════════════════════════════════════════ */
+
+/* Preview popup container */
+.hover-preview-popup {
+  position: fixed;
+  z-index: 9000;
+  width: 320px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1a1a1a;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.hover-preview-popup.visible {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+/* Video/image area */
+.preview-video-area {
+  width: 100%;
+  height: 180px;
+  position: relative;
+  background: #000;
+  overflow: hidden;
+}
+
+.preview-video-area img.preview-backdrop {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.preview-video-area video.preview-clip {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+.preview-video-area .preview-play-indicator {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.3);
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+.preview-video-area .preview-play-indicator svg {
+  width: 48px;
+  height: 48px;
+  opacity: 0.85;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));
+}
+
+/* Preview bottom info */
+.preview-info {
+  padding: 12px 14px 14px;
+}
+
+.preview-info-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.preview-action-btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.preview-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.5);
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.preview-btn:hover {
+  border-color: #fff;
+  background: rgba(255,255,255,0.15);
+}
+
+.preview-btn.play-btn {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+  font-size: 12px;
+}
+
+.preview-btn.play-btn:hover {
+  background: rgba(255,255,255,0.85);
+}
+
+.preview-chevron-btn {
+  margin-left: auto;
+}
+
+.preview-meta-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.preview-match {
+  color: #46d369;
+  font-weight: 700;
+}
+
+.preview-rating {
+  border: 1px solid rgba(255,255,255,0.4);
+  padding: 1px 5px;
+  font-size: 10px;
+  color: #ccc;
+}
+
+.preview-year {
+  color: #aaa;
+}
+
+.preview-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-genres {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preview-genre-dot {
+  font-size: 11px;
+  color: #bbb;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.preview-genre-dot:not(:first-child)::before {
+  content: '•';
+  color: #555;
+}
+
+/* Loading shimmer inside preview */
+.preview-video-area.loading img {
+  filter: brightness(0.4);
+}
+
+/* Hide popup on mobile/touch */
+@media (max-width: 768px) {
+  .hover-preview-popup {
+    display: none !important;
+  }
+}
+
+/* Progress bar overlay for "clip playing" feel */
+.preview-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--red);
+  width: 0%;
+  transition: width 0.1s linear;
+  z-index: 2;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   6. BETTER HERO BANNER — genre tags + match score + gradient
+   ══════════════════════════════════════════════════════════════ */
+
+/* Enhanced gradient overlay */
+.hero-banner {
+  position: relative;
+}
+
+/* The existing bg image gets this extra gradient treatment via JS */
+.hero-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 55%, transparent 75%),
+    linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 20%, transparent 50%),
+    linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 15%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-bg,
+.hero-trailer-wrap,
+.hero-content,
+.maturity-badge,
+.hero-mute-btn,
+.hero-dots {
+  z-index: 2;
+  position: relative;
+}
+
+/* Genre tags */
+.hero-genre-tags {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  margin-top: 4px;
+}
+
+.hero-genre-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: rgba(0,0,0,0.35);
+  color: rgba(255,255,255,0.9);
+  backdrop-filter: blur(4px);
+  transition: all 0.2s;
+}
+
+.hero-genre-tag:hover {
+  background: rgba(255,255,255,0.15);
+  border-color: rgba(255,255,255,0.7);
+}
+
+.hero-genre-tag.genre-action { border-color: rgba(229,9,20,0.6); color: #ff6b7a; }
+.hero-genre-tag.genre-drama  { border-color: rgba(70,211,105,0.6); color: #46d369; }
+.hero-genre-tag.genre-sci-fi  { border-color: rgba(0,113,235,0.6); color: #6fb3ff; }
+.hero-genre-tag.genre-horror  { border-color: rgba(150,30,30,0.7); color: #ff8080; }
+.hero-genre-tag.genre-comedy  { border-color: rgba(255,193,7,0.5); color: #ffc107; }
+
+/* Match score in hero */
+.hero-match-score {
+  font-size: 15px;
+  font-weight: 700;
+  color: #46d369;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hero-match-score .match-bar-mini {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.hero-match-score .match-bar-mini span {
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+  background: #46d369;
+  opacity: 0.3;
+  display: inline-block;
+}
+
+.hero-match-score .match-bar-mini span.filled {
+  opacity: 1;
+}
+
+/* Hero info row (match + year + rating) */
+.hero-info-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.hero-year-badge,
+.hero-rating-badge {
+  font-size: 12px;
+  color: rgba(255,255,255,0.75);
+  font-weight: 500;
+}
+
+.hero-rating-badge {
+  border: 1px solid rgba(255,255,255,0.4);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+/* Gradient transition between hero and content rows */
+.home-content-wrap {
+  position: relative;
+  margin-top: -60px;
+  padding-top: 0;
+  z-index: 2;
+}
+
+/* Smooth gradient from hero into dark content */
+.home-content-wrap::before {
+  content: '';
+  display: block;
+  height: 60px;
+  background: linear-gradient(to bottom, transparent, var(--black));
+  pointer-events: none;
+}
+
+[data-theme="light"] .home-content-wrap::before {
+  background: linear-gradient(to bottom, transparent, #f0f0f0);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   THEME TOGGLE IN NAV — position fix
+   ══════════════════════════════════════════════════════════════ */
+.nav-right .theme-toggle-btn {
+  order: -1; /* place before search */
+  margin-right: -4px;
+}
+
+/* Landing nav theme toggle */
+.landing-nav-right .theme-toggle-btn {
+  margin-right: 4px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LIGHT MODE — Landing page
+   ══════════════════════════════════════════════════════════════ */
+[data-theme="light"] .landing-hero {
+  /* Keep dark since it has hero bg image */
+}
+
+[data-theme="light"] .landing-features {
+  background: #e8e8e8;
+}
+
+[data-theme="light"] .feature-row {
+  background: #e8e8e8;
+  border-color: rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .feature-text h2 {
+  color: #111;
+}
+
+[data-theme="light"] .feature-text p {
+  color: #444;
+}
+
+[data-theme="light"] .device-card {
+  background: rgba(0,0,0,0.06);
+  border-color: rgba(0,0,0,0.15);
+  color: #111;
+}
+
+[data-theme="light"] .faq-section {
+  background: #e8e8e8;
+  border-top-color: rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .faq-section h2 {
+  color: #111;
+}
+
+[data-theme="light"] .faq-item {
+  background: #d8d8d8;
+  border-color: rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .faq-question {
+  color: #111;
+}
+
+[data-theme="light"] .faq-answer {
+  color: #444;
+}
+
+[data-theme="light"] .landing-footer {
+  background: #d0d0d0;
+  border-top: 1px solid rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .footer-links a {
+  color: #555;
+}
+
+[data-theme="light"] .footer-copy {
+  color: #666;
+}
+
+/* Account/Settings light mode */
+[data-theme="light"] .account-section {
+  border-color: rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .account-field {
+  border-bottom-color: rgba(0,0,0,0.07);
+}
+
+[data-theme="light"] .account-field .label {
+  color: #111;
+}
+
+[data-theme="light"] .account-field .val {
+  color: #555;
+}
+
+[data-theme="light"] .account-link {
+  color: #1a6cc4;
+}
+
+[data-theme="light"] .toggle-track {
+  background: #bbb;
+}
+
+/* Admin light mode */
+[data-theme="light"] .admin-sidebar {
+  background: #ddd;
+  border-right: 1px solid rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .admin-menu a {
+  color: #444;
+}
+
+[data-theme="light"] .admin-menu a:hover,
+[data-theme="light"] .admin-menu a.active {
+  color: #111;
+  background: rgba(0,0,0,0.07);
+}
+
+[data-theme="light"] .stat-card {
+  background: #ddd;
+  border-color: rgba(0,0,0,0.1);
+}
+
+[data-theme="light"] .stat-card .stat-val {
+  color: #111;
+}
+
+[data-theme="light"] .stat-card .stat-label {
+  color: #555;
+}
+
+/* Player page — keep always dark */
+.player-page {
+  background: #000 !important;
+}
+
+[data-theme="light"] .player-page {
+  background: #000 !important;
+}
+
+/* Search light mode */
+[data-theme="light"] #section-search {
+  background: #f0f0f0;
+}
+
+[data-theme="light"] .search-page h2 {
+  color: #111;
+}
+
+[data-theme="light"] .search-cat-btn {
+  background: rgba(0,0,0,0.07);
+  color: #333;
+  border-color: rgba(0,0,0,0.2);
+}
+
+[data-theme="light"] .search-cat-btn.active,
+[data-theme="light"] .search-cat-btn:hover {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+
+[data-theme="light"] .search-select {
+  background: #ddd;
+  border-color: rgba(0,0,0,0.2);
+  color: #111;
+}
+
+[data-theme="light"] .search-result-item .search-result-title {
+  color: #111;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MOBILE NAV — LIGHT MODE
+   ══════════════════════════════════════════════════════════════ */
+[data-theme="light"] #mobile-nav-drawer {
+  background: #e0e0e0;
+}
+
+[data-theme="light"] #mobile-nav-drawer a {
+  color: #333;
+  border-bottom-color: rgba(0,0,0,0.08);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CONTINUE-WATCH CW CARD SKELETON MOBILE
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .skeleton-cw {
+    flex: 0 0 calc(40% - 4px) !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HOVER PREVIEW DESKTOP — ensure card z-index works cleanly
+   ══════════════════════════════════════════════════════════════ */
+@media (min-width: 769px) {
+  .movie-card {
+    /* ensure stacking context */
+    isolation: isolate;
+  }
+}
+
+/* Cleanup: ensure hero content z-index doesn't conflict */
+#hero-content {
+  position: relative;
+  z-index: 3;
+}

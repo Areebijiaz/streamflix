@@ -1,0 +1,277 @@
+/* ============================================================
+   StreamFlix — patches.css
+   Comprehensive UI/UX fixes layered on top of existing styles
+   ============================================================ */
+
+/* ── Player z-index fix: appears above Kids Mode overlay ── */
+.player-page {
+  z-index: 900 !important;
+}
+.player-page.open {
+  z-index: 1000 !important;
+}
+
+/* ── Kids overlay sits below player when player is open ── */
+#kids-overlay {
+  z-index: 800;
+}
+
+/* ── Facebook social button fix ── */
+.social-btn svg[fill="#1877F2"] {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ── Subscription plan cards - clean hover ── */
+.sub-plan-card {
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+}
+.sub-plan-card:hover {
+  transform: translateY(-4px);
+}
+
+/* ── Hero banner improvements ── */
+.hero-banner {
+  position: relative;
+  min-height: 520px;
+  background: #141414;
+}
+.hero-content {
+  position: relative;
+  z-index: 10;
+  padding: 0 56px 80px;
+  max-width: 600px;
+}
+@media (max-width: 600px) {
+  .hero-content {
+    padding: 0 24px 60px;
+  }
+}
+
+/* ── Featured banner gradient ── */
+.hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(20,20,20,0.95) 0%,
+    rgba(20,20,20,0.6) 50%,
+    rgba(20,20,20,0.2) 100%
+  ), linear-gradient(
+    to top,
+    rgba(20,20,20,0.9) 0%,
+    transparent 50%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Search bar expanded state ── */
+.search-bar-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: rgba(20,20,20,0.97);
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+  gap: 12px;
+  transform: translateY(-100%);
+  transition: transform 0.25s ease;
+  backdrop-filter: blur(8px);
+}
+.search-bar-wrap.open {
+  transform: translateY(0);
+}
+
+/* ── Category rows — ensure proper spacing ── */
+.home-content-wrap {
+  padding-bottom: 60px;
+}
+.content-section {
+  margin-bottom: 32px;
+}
+
+/* ── Card track smooth scrolling ── */
+.cards-track {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* ── Auth page improvements ── */
+.auth-box {
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(4px);
+}
+
+/* ── Onboarding clean layout (replaces large account page) ── */
+#subscription-overlay {
+  font-family: inherit;
+}
+
+/* ── Profile grid ── */
+.profiles-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+/* ── Admin panel only visible for admins (CSS safety) ── */
+.admin-only-link {
+  display: none;
+}
+body[data-admin="true"] .admin-only-link {
+  display: block;
+}
+
+/* ── Toast animation ── */
+.toast {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* ── Genre tab active state ── */
+.genre-tab.active {
+  background: #fff !important;
+  color: #000 !important;
+}
+
+/* ── Nav links on mobile ── */
+@media (max-width: 768px) {
+  .nav-links {
+    display: none;
+  }
+  .hero-content {
+    padding: 0 16px 48px;
+  }
+  .home-content-wrap {
+    padding: 0 0 40px;
+  }
+  .content-section {
+    padding: 0;
+  }
+}
+
+/* ── Modal fix: ensure it appears above everything ── */
+#movie-modal {
+  z-index: 700;
+}
+
+/* ── Browse/search grid consistent spacing ── */
+.browse-grid,
+.search-results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .browse-grid,
+  .search-results-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 6px;
+  }
+}
+
+/* ── Hero play button ── */
+.hero-btn-play {
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 4px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s;
+}
+.hero-btn-play:hover {
+  background: rgba(255,255,255,0.85);
+}
+.hero-btn-info {
+  background: rgba(109,109,110,0.7);
+  color: #fff;
+  font-weight: 700;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 4px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s;
+}
+.hero-btn-info:hover {
+  background: rgba(109,109,110,0.5);
+}
+
+/* ── Fix: form inputs float labels ── */
+.form-group {
+  position: relative;
+  margin-bottom: 16px;
+}
+.form-group input:focus + label,
+.form-group input:not(:placeholder-shown) + label {
+  top: 6px;
+  font-size: 11px;
+  color: #aaa;
+}
+
+/* ── Kids mode cards ── */
+.kids-card {
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s ease;
+  background: rgba(255,255,255,0.08);
+}
+.kids-card:hover {
+  transform: scale(1.06);
+}
+
+/* ── Scroll to top button ── */
+#scroll-top-btn {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  border: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  z-index: 499;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s;
+  display: none;
+}
+#scroll-top-btn.visible {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#scroll-top-btn:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+/* ── Player page full coverage ── */
+.player-page {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: none;
+}
+.player-page.open {
+  display: flex;
+  flex-direction: column;
+}

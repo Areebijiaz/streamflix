@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StreamFlix — Watch Anywhere</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#e50914">
+  <meta name="mobile-web-app-capable" content="apple-mobile-web-app-capable">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StreamFlix">
+  <!-- FIX: Preload hero LCP image so browser resource scanner picks it up early.
+       The first hero is MOVIES[0] (Stranger Things) — update if you change the hero order. -->
+  <link rel="preload" as="image" href="https://image.tmdb.org/t/p/original/56v2KjBlU4XaOv9rVYEQypROD7P.jpg" fetchpriority="high">
+  <!-- Preload critical scripts -->
+  <link rel="preload" href="data.js" as="script">
+  <link rel="preload" href="script.js" as="script">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fixes.css">
+  <link rel="stylesheet" href="ui-enhancements.css">
+  <link rel="stylesheet" href="patches.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+  <!-- SECURITY FIX: Content Security Policy -->
+  <!-- NOTE: Once all 136 inline onclick= handlers are migrated to addEventListener
+       (see script.js event delegation), tighten script-src to remove 'unsafe-inline'. -->
+  <meta name="referrer" content="no-referrer-when-downgrade">
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline';
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' data: https: blob: https://images.weserv.nl;
+    media-src 'self' https: blob:;
+    frame-src https://www.youtube.com https://player.vimeo.com;
+    connect-src 'self' https://api.themoviedb.org https://image.tmdb.org https://media.themoviedb.org;
+    font-src 'self';
+  ">
+</head>
+<body>
+
+<!-- COOKIE CONSENT POPUP -->
+<div id="cookie-popup" class="cookie-popup" style="display:none;">
+  <div class="cookie-inner">
+    <div class="cookie-text">
+      <span style="font-size:24px;">🍪</span>
+      <div>
+        <strong>We use cookies</strong>
+        <p>StreamFlix uses cookies to improve your experience and personalise content. By clicking "Accept All" you agree to our cookie policy.</p>
+      </div>
+    </div>
+    <div class="cookie-btns">
+      <button type="button" class="cookie-decline" onclick="manageCookiePreferences()">Manage Preferences</button>
+      <button type="button" class="cookie-accept" onclick="acceptCookies()">Accept All Cookies</button>
+    </div>
+  </div>
+</div>
+
+<!-- LANDING PAGE -->
+<div id="landing" class="page active">
+  <div class="landing-hero">
+    <nav class="landing-nav">
+      <div class="brand-logo">STREAMFLIX</div>
+      <div class="landing-nav-right">
+        <button type="button" class="lang-btn" id="landing-lang-btn" onclick="toggleLangMenu(this)" aria-haspopup="true" aria-expanded="false">🌐 English ▾</button>
+        <button type="button" class="btn-red" onclick="showPage('login')" id="lang_landing_signin">Sign In</button>
+      </div>
+    </nav>
+    <div class="landing-hero-content">
+      <h1 id="lang_landing_hero_h1">Unlimited movies, TV shows, and more</h1>
+      <p id="lang_landing_hero_p">Watch anywhere. Cancel anytime.</p>
+      <div id="lang_landing_free_trial" style="display:inline-block;background:rgba(70,211,105,0.18);border:1px solid rgba(70,211,105,0.45);color:#46d369;padding:8px 22px;border-radius:20px;font-size:14px;font-weight:700;margin-bottom:18px;">🎁 FREE 7-day trial — No credit card needed to start</div>
+      <div class="landing-email-form">
+        <input type="email" id="landing-email" placeholder="Email address">
+        <button type="button" class="btn-red-lg" onclick="startSignup()" id="lang_landing_getstarted">Get Started ›</button>
+      </div>
+      <p style="font-size:13px;color:rgba(255,255,255,0.55);margin-top:10px;">No commitments. Cancel online anytime.</p>
+    </div>
+  </div>
+  <div class="landing-features">
+    <div class="feature-row">
+      <div class="feature-text"><h2>Enjoy on your TV</h2><p>Watch on Smart TVs, PlayStation, Xbox, Chromecast, Apple TV, Blu-ray players, and more.</p></div>
+      <div class="feature-visual"><div class="device-card"><div style="font-size:80px;">📺</div><div style="margin-top:12px;font-weight:700;">4K Ultra HD Streaming</div></div></div>
+    </div>
+    <div class="feature-row reverse">
+      <div class="feature-text"><h2>Download your shows to watch offline</h2><p>Save your favorites easily and always have something to watch.</p></div>
+      <div class="feature-visual"><div style="text-align:center;"><div style="font-size:80px;">📱</div><div class="download-preview-bar"><div class="download-preview-thumb"></div><div style="flex:1;text-align:left;"><div style="font-size:13px;font-weight:700;">Stranger Things S4</div><div style="font-size:11px;color:var(--gray2);">Downloading...</div><div class="download-preview-progress"><div class="download-preview-fill"></div></div></div></div></div></div>
+    </div>
+    <div class="feature-row">
+      <div class="feature-text"><h2>Watch everywhere</h2><p>Stream unlimited movies and TV shows on your phone, tablet, laptop, and TV.</p></div>
+      <div class="feature-visual"><div><div style="font-size:1.4rem;font-weight:700;margin-bottom:16px;">Watch on any device</div><div class="device-icons">📱 💻 🖥️ 📺 🎮</div><div style="color:var(--gray2);font-size:14px;">Sync across all your devices</div></div></div>
+    </div>
+    <div class="feature-row reverse">
+      <div class="feature-text"><h2>Create profiles for kids</h2><p>Send kids on adventures with their favorite characters in a space made just for them.</p></div>
+      <div class="feature-visual"><div style="font-size:100px;">👦🎈</div></div>
+    </div>
+  </div>
+  <div class="faq-section">
+    <h2 id="lang_landing_faq_h2">Frequently Asked Questions</h2>
+    <div class="faq-list" id="faq-list"></div>
+    <button type="button" class="btn-red-lg" onclick="startSignup()" style="margin:0 auto;display:flex;" id="lang_landing_getstarted2">Get Started ›</button>
+  </div>
+  <footer class="landing-footer">
+    <p id="lang_footer_questions" style="color:var(--gray2);margin-bottom:8px;">Questions? Call <a href="tel:03351430483" style="color:var(--gray2);">0335-1430483</a></p>
+    <p id="lang_footer_email" style="color:var(--gray2);margin-bottom:24px;">Email: <a href="mailto:abdulrehmankhanlodhi40@gmail.com" style="color:var(--gray2);">abdulrehmankhanlodhi40@gmail.com</a></p>
+    <div class="footer-links">
+      <a href="#" id="lang_footer_faq" onclick="showFooterModal('faq');return false;">FAQ</a>
+      <a href="#" id="lang_footer_help" onclick="showFooterModal('help');return false;">Help Centre</a>
+      <a href="#" id="lang_footer_account" onclick="showPage('login');return false;">Account</a>
+      <a href="#" id="lang_footer_media" onclick="showFooterModal('media');return false;">Media Centre</a>
+      <a href="#" id="lang_footer_investor" onclick="showFooterModal('investor');return false;">Investor Relations</a>
+      <a href="#" id="lang_footer_jobs" onclick="showFooterModal('jobs');return false;">Jobs</a>
+      <a href="#" id="lang_footer_watch" onclick="showFooterModal('watch');return false;">Ways to Watch</a>
+      <a href="#" id="lang_footer_terms" onclick="showFooterModal('terms');return false;">Terms of Use</a>
+      <a href="#" id="lang_footer_privacy" onclick="showFooterModal('privacy');return false;">Privacy</a>
+      <a href="#" id="lang_footer_cookies" onclick="manageCookiePreferences();return false;">Cookie Preferences</a>
+      <a href="#" id="lang_footer_corporate" onclick="showFooterModal('corporate');return false;">Corporate Information</a>
+      <a href="#" id="lang_footer_contact" onclick="showFooterModal('contact');return false;">Contact Us</a>
+    </div>
+    <p class="footer-copy">© <span id="footer-year"></span><script>document.getElementById("footer-year").textContent=new Date().getFullYear();</script> <span id="lang_footer_copy_suffix">StreamFlix, Inc. All rights reserved.</span></p>
+  </footer>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="login" class="page">
+  <div class="auth-page">
+    <nav class="auth-nav">
+      <div class="brand-logo" onclick="showPage('landing')" style="cursor:pointer;">STREAMFLIX</div>
+      <button type="button" class="lang-btn" onclick="toggleLangMenu(this)" aria-haspopup="true" aria-expanded="false" style="margin-left:auto;">🌐 English ▾</button>
+    </nav>
+    <div style="padding:0 24px 80px;">
+      <div class="auth-box">
+        <h1 id="lang_login_h1">Sign In</h1>
+        <div id="login-error" class="auth-error" style="display:none;"></div>
+        <div class="form-group"><input type="email" id="login-email" placeholder=" " autocomplete="email"><label>Email or phone number</label></div>
+        <div class="form-group"><input type="password" id="login-pass" placeholder=" " autocomplete="current-password"><label>Password</label></div>
+        <button type="button" class="auth-submit" id="lang_login_btn" onclick="doLogin()">Sign In</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div class="remember-row"><input type="checkbox" id="remember" checked><label for="remember" id="lang_login_remember" style="cursor:pointer;">Remember me</label></div>
+          <a href="#" class="auth-links" style="color:var(--gray2);" id="lang_login_help" onclick="showForgotPassword();return false;">Need help?</a>
+        </div>
+        <div class="auth-divider">OR</div>
+        <button type="button" class="social-btn" onclick="doSocialLogin('Google')">
+          <svg width="20" height="20" viewBox="0 0 24 24" style="flex-shrink:0;"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          <span id="lang_login_google">Sign in with Google</span>
+        </button>
+        <button type="button" class="social-btn" onclick="doSocialLogin('Facebook')">
+          <svg width="20" height="20" viewBox="0 0 24 24" style="flex-shrink:0;" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          <span id="lang_login_facebook">Sign in with Facebook</span>
+        </button>
+        <div class="auth-links" style="margin-top:20px;"><span id="lang_login_new">New to StreamFlix? <a href="#" onclick="showPage('register')">Sign up now.</a></span><br><span style="font-size:13px;color:var(--dark4);">This page is protected by Google reCAPTCHA.</span></div>
+        <div style="margin-top:20px;padding:14px 16px;background:rgba(229,9,20,0.08);border:1px solid rgba(229,9,20,0.25);border-radius:6px;font-size:12px;color:var(--gray2);">
+          🔧 <strong style="color:var(--gray);">Admin:</strong> <code style="color:#ff6b6b;">admin@streamflix.com</code> / <code style="color:#ff6b6b;">Admin@1234</code><br>
+          👤 <strong style="color:var(--gray);">Owner:</strong> <code style="color:#46d369;">abdulrehmankhanlodhi40@gmail.com</code> / <code style="color:#46d369;">khanlodhi21</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div id="register" class="page">
+  <div class="auth-page">
+    <nav class="auth-nav">
+      <div class="brand-logo" onclick="showPage('landing')" style="cursor:pointer;">STREAMFLIX</div>
+      <button type="button" class="lang-btn" onclick="toggleLangMenu(this)" aria-haspopup="true" aria-expanded="false" style="margin-left:auto;">🌐 English ▾</button>
+    </nav>
+    <div style="padding:0 24px 80px;">
+      <div class="auth-box">
+        <h1 id="lang_register_h1">Create Account</h1>
+        <div id="register-error" class="auth-error" style="display:none;"></div>
+        <div class="form-group"><input type="text" id="reg-name" placeholder=" " autocomplete="name"><label>Full name</label></div>
+        <div class="form-group"><input type="email" id="reg-email" placeholder=" " autocomplete="email"><label>Email address</label></div>
+        <div class="form-group"><input type="tel" id="reg-phone" placeholder=" " autocomplete="tel"><label>Phone number (optional)</label></div>
+        <div class="form-group"><input type="password" id="reg-pass" placeholder=" " autocomplete="new-password" oninput="checkPasswordStrength(this.value)"><label>Password</label></div>
+        <div class="pw-strength" id="pw-strength" style="display:none;"><div class="pw-bars"><div class="pw-bar" id="pw-bar-1"></div><div class="pw-bar" id="pw-bar-2"></div><div class="pw-bar" id="pw-bar-3"></div><div class="pw-bar" id="pw-bar-4"></div></div><span class="pw-label" id="pw-label">Weak</span></div>
+        <div class="form-group"><input type="password" id="reg-pass2" placeholder=" " autocomplete="new-password"><label>Confirm password</label></div>
+        <button type="button" class="auth-submit" id="lang_register_btn" onclick="doRegister()">Create Account</button>
+        <div class="auth-divider">OR</div>
+        <button type="button" class="social-btn" onclick="doSocialLogin('Google')">
+          <svg width="20" height="20" viewBox="0 0 24 24" style="flex-shrink:0;"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Continue with Google
+        </button>
+        <div class="auth-links" style="margin-top:20px;"><span id="lang_register_have_account">Already have an account? <a href="#" onclick="showPage('login')">Sign in.</a></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE SELECTION OVERLAY (modal, not a page) -->
+<div id="profiles" style="display:none;position:fixed;inset:0;background:#141414;z-index:9999;overflow-y:auto;align-items:center;justify-content:center;flex-direction:column;">
+  <h1 style="color:#fff;font-size:2rem;margin-bottom:2rem;text-align:center;">Who's watching?</h1>
+  <div class="profiles-grid" id="profiles-grid"></div>
+  <button type="button" class="manage-profiles-btn" onclick="openManageProfiles()" style="margin-top:2rem;">Manage Profiles</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <nav class="top-nav transparent" id="top-nav">
+    <button type="button" onclick="toggleMobileNav()" id="hamburger-btn" style="display:none;background:none;border:none;color:#fff;font-size:24px;margin-right:12px;cursor:pointer;">☰</button>
+    <div class="nav-logo" onclick="navTo('home')" style="cursor:pointer;">STREAMFLIX</div>
+    <ul class="nav-links" id="main-nav-links">
+      <li><a href="#" id="nav-home" class="active" onclick="navTo('home');return false;">Home</a></li>
+      <li><a href="#" id="nav-shows" onclick="navTo('shows');return false;">TV Shows</a></li>
+      <li><a href="#" id="nav-movies" onclick="navTo('movies');return false;">Movies</a></li>
+      <li><a href="#" id="nav-new" onclick="navTo('new');return false;">New &amp; Popular</a></li>
+      <li><a href="#" id="nav-mylist" onclick="navTo('mylist');return false;">My List <span class="mylist-badge" id="mylist-badge" style="display:none;background:var(--red);color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px;"></span></a></li>
+      <li><a href="#" id="nav-liked" onclick="navTo('liked');return false;">👍 Liked</a></li>
+      <li class="nav-more-dropdown" id="nav-more-wrap">
+        <a href="#" id="nav-more" onclick="toggleMoreNav(event);return false;">Browse ▾</a>
+        <ul class="nav-more-menu" id="nav-more-menu">
+          <li><a href="#" onclick="navTo('anime');closeMoreNav();return false;">🎌 Anime</a></li>
+          <li><a href="#" onclick="navTo('documentaries');closeMoreNav();return false;">🎥 Documentaries</a></li>
+          <li><a href="#" onclick="navTo('standup');closeMoreNav();return false;">🎤 Stand-Up</a></li>
+          <li><a href="#" onclick="navTo('international');closeMoreNav();return false;">🌍 International</a></li>
+        </ul>
+      </li>
+    </ul>
+    <div class="nav-right">
+      <button type="button" class="nav-search-btn" onclick="toggleSearch()">🔍</button>
+      <button type="button" class="notif-btn" onclick="toggleNotifications()">🔔<span class="notif-badge" id="notif-badge">3</span></button>
+      <div class="profile-menu">
+        <div class="profile-trigger" onclick="toggleProfileMenu()">
+          <div class="nav-avatar" id="nav-avatar">A</div>
+          <span style="font-size:12px;">▾</span>
+        </div>
+        <div class="profile-dropdown" id="profile-dropdown">
+          <div class="dropdown-profiles">
+            <div class="dropdown-profile" onclick="navTo('account');toggleProfileMenu()"><div class="nav-avatar" style="width:28px;height:28px;font-size:12px;" id="dd-avatar">A</div><span id="dropdown-username">Alex</span></div>
+            <div class="dropdown-profile" onclick="openKidsMode()"><div class="nav-avatar" style="width:28px;height:28px;font-size:12px;background:#0071eb;">K</div><span>Kids</span></div>
+            <div class="dropdown-profile" onclick="openAddProfileModal()"><div class="nav-avatar" style="width:28px;height:28px;font-size:10px;background:#46d369;">➕</div><span>Add Profile</span></div>
+          </div>
+          <div class="dropdown-links">
+            <a href="#" onclick="navTo('account');toggleProfileMenu();return false;">Account</a>
+            <a href="#" onclick="openManageProfiles();toggleProfileMenu();return false;">Manage Profiles</a>
+            <a href="#" onclick="navTo('downloads');toggleProfileMenu();return false;">My Downloads</a>
+            <a href="#" class="admin-only-link" id="admin-nav-link" onclick="navTo('admin');toggleProfileMenu();return false;">🔧 Admin Dashboard</a>
+            <a href="#" onclick="doLogout();return false;" class="border-top">Sign out of StreamFlix</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="search-bar-wrap" id="search-bar">
+    <div class="nav-logo" style="font-size:1.5rem;font-weight:900;color:#e50914;letter-spacing:-1px;flex-shrink:0;margin-right:12px;">STREAMFLIX</div>
+    <span class="search-icon" style="font-size:20px;color:#aaa;flex-shrink:0;">🔍</span>
+    <input class="search-input" id="search-input" placeholder="Titles, people, genres" oninput="doSearch(this.value)" autocomplete="off">
+    <button type="button" class="search-close" onclick="closeSearch()">✕</button>
+  </div>
+
+  <div class="notif-panel" id="notif-panel">
+    <div class="notif-panel-header"><span>Notifications</span><button type="button" style="background:none;border:none;color:var(--gray2);font-size:12px;cursor:pointer;" onclick="markAllRead()">Mark all as read</button></div>
+    <div id="notif-list"></div>
+  </div>
+
+  <!-- HOME -->
+  <div id="section-home" class="app-section sf-fade">
+    <div class="hero-banner" id="hero-banner">
+      <div class="hero-bg"></div>
+      <div class="hero-trailer-wrap" id="hero-trailer-wrap" style="display:none;"><iframe id="hero-trailer-iframe" frameborder="0" allowfullscreen allow="autoplay; encrypted-media"></iframe></div>
+      <div class="hero-content" id="hero-content"></div>
+      <div class="maturity-badge" id="hero-rating">TV-MA</div>
+      <button type="button" class="hero-mute-btn" id="hero-mute-btn" onclick="toggleHeroMute()" style="display:none;">🔇</button>
+      <div class="hero-dots" id="hero-dots"></div>
+    </div>
+    <div class="home-content-wrap">
+      <div class="content-section" id="continue-watching-section">
+        <div class="row-header"><span class="row-title">Continue Watching for <span id="cw-username" style="color:var(--gray2);font-weight:400;"></span></span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('cw',false)">‹</button><div class="cards-track" id="cw-track"></div><button type="button" class="slide-btn right" onclick="slide('cw',true)">›</button></div>
+      </div>
+      <div class="content-section" id="top10-section">
+        <div class="row-header"><span class="row-title" style="display:flex;align-items:center;gap:8px;"><span style="background:var(--red);width:3px;height:18px;display:inline-block;"></span>Top 10 in Your Country Today</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('top10',false)">‹</button><div class="cards-track" id="top10-track"></div><button type="button" class="slide-btn right" onclick="slide('top10',true)">›</button></div>
+      </div>
+      <div class="content-section" id="trending-section">
+        <div class="row-header"><span class="row-title">Trending Now</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('trending',false)">‹</button><div class="cards-track" id="trending-track"></div><button type="button" class="slide-btn right" onclick="slide('trending',true)">›</button></div>
+      </div>
+      <div class="content-section" id="popular-section">
+        <div class="row-header"><span class="row-title">Popular on StreamFlix</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('popular',false)">‹</button><div class="cards-track" id="popular-track"></div><button type="button" class="slide-btn right" onclick="slide('popular',true)">›</button></div>
+      </div>
+      <div class="content-section" id="new-rel-section">
+        <div class="row-header"><span class="row-title">New Releases</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('new-rel',false)">‹</button><div class="cards-track" id="new-rel-track"></div><button type="button" class="slide-btn right" onclick="slide('new-rel',true)">›</button></div>
+      </div>
+      <div class="content-section" id="action-section">
+        <div class="row-header"><span class="row-title">Action &amp; Adventure</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('action',false)">‹</button><div class="cards-track" id="action-track"></div><button type="button" class="slide-btn right" onclick="slide('action',true)">›</button></div>
+      </div>
+      <div class="content-section" id="comedy-section">
+        <div class="row-header"><span class="row-title">Comedy &amp; Drama</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('comedy',false)">‹</button><div class="cards-track" id="comedy-track"></div><button type="button" class="slide-btn right" onclick="slide('comedy',true)">›</button></div>
+      </div>
+      <div class="content-section" id="byw-section">
+        <div class="row-header"><span class="row-title">Because You Watched <span id="byw-title" style="font-style:italic;color:var(--gray2);"></span></span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('byw',false)">‹</button><div class="cards-track" id="byw-track"></div><button type="button" class="slide-btn right" onclick="slide('byw',true)">›</button></div>
+      </div>
+      <div class="content-section" id="horror-section">
+        <div class="row-header"><span class="row-title">Horror Picks</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('horror',false)">‹</button><div class="cards-track" id="horror-track"></div><button type="button" class="slide-btn right" onclick="slide('horror',true)">›</button></div>
+      </div>
+      <div class="content-section" id="originals-section">
+        <div class="row-header"><span class="row-title">StreamFlix Originals</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('originals',false)">‹</button><div class="cards-track" id="originals-track"></div><button type="button" class="slide-btn right" onclick="slide('originals',true)">›</button></div>
+      </div>
+      <div class="content-section" id="anime-section">
+        <div class="row-header"><span class="row-title">🎌 Anime</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('anime',false)">‹</button><div class="cards-track" id="anime-track"></div><button type="button" class="slide-btn right" onclick="slide('anime',true)">›</button></div>
+      </div>
+      <div class="content-section" id="intl-section">
+        <div class="row-header"><span class="row-title">🌍 International &amp; Foreign Language</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('intl',false)">‹</button><div class="cards-track" id="intl-track"></div><button type="button" class="slide-btn right" onclick="slide('intl',true)">›</button></div>
+      </div>
+      <div class="content-section" id="crime-section">
+        <div class="row-header"><span class="row-title">🎭 Crime &amp; Mystery</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('crime',false)">‹</button><div class="cards-track" id="crime-track"></div><button type="button" class="slide-btn right" onclick="slide('crime',true)">›</button></div>
+      </div>
+      <div class="content-section" id="scifi-section">
+        <div class="row-header"><span class="row-title">🔬 Sci-Fi &amp; Fantasy</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('scifi',false)">‹</button><div class="cards-track" id="scifi-track"></div><button type="button" class="slide-btn right" onclick="slide('scifi',true)">›</button></div>
+      </div>
+      <div class="content-section" id="standup-section">
+        <div class="row-header"><span class="row-title">🎤 Stand-Up &amp; Comedy Specials</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('standup',false)">‹</button><div class="cards-track" id="standup-track"></div><button type="button" class="slide-btn right" onclick="slide('standup',true)">›</button></div>
+      </div>
+      <div class="content-section" id="docs-section">
+        <div class="row-header"><span class="row-title">📽️ Documentaries</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('docs',false)">‹</button><div class="cards-track" id="docs-track"></div><button type="button" class="slide-btn right" onclick="slide('docs',true)">›</button></div>
+      </div>
+      <div class="content-section" id="romance-section">
+        <div class="row-header"><span class="row-title">💕 Romance &amp; Drama</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('romance',false)">‹</button><div class="cards-track" id="romance-track"></div><button type="button" class="slide-btn right" onclick="slide('romance',true)">›</button></div>
+      </div>
+      <div class="content-section" id="blockbuster-section">
+        <div class="row-header"><span class="row-title">🎬 Blockbuster Movies</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('blockbuster',false)">‹</button><div class="cards-track" id="blockbuster-track"></div><button type="button" class="slide-btn right" onclick="slide('blockbuster',true)">›</button></div>
+      </div>
+      <div class="content-section" id="awards-section">
+        <div class="row-header"><span class="row-title">🏆 Award-Winning</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('awards',false)">‹</button><div class="cards-track" id="awards-track"></div><button type="button" class="slide-btn right" onclick="slide('awards',true)">›</button></div>
+      </div>
+      <div class="content-section" id="binge-section">
+        <div class="row-header"><span class="row-title">📺 Binge-Worthy Series</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('binge',false)">‹</button><div class="cards-track" id="binge-track"></div><button type="button" class="slide-btn right" onclick="slide('binge',true)">›</button></div>
+      </div>
+      <div class="content-section" id="mostwatched-section">
+        <div class="row-header"><span class="row-title">🔥 Most Watched</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('mostwatched',false)">‹</button><div class="cards-track" id="mostwatched-track"></div><button type="button" class="slide-btn right" onclick="slide('mostwatched',true)">›</button></div>
+      </div>
+      <div class="content-section" id="mindbend-section">
+        <div class="row-header"><span class="row-title">🌀 Mind-Bending &amp; Psychological</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('mindbend',false)">‹</button><div class="cards-track" id="mindbend-track"></div><button type="button" class="slide-btn right" onclick="slide('mindbend',true)">›</button></div>
+      </div>
+      <div class="content-section" id="critacc-section">
+        <div class="row-header"><span class="row-title">⭐ Critically Acclaimed</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('critacc',false)">‹</button><div class="cards-track" id="critacc-track"></div><button type="button" class="slide-btn right" onclick="slide('critacc',true)">›</button></div>
+      </div>
+      <div class="content-section" id="epic-section">
+        <div class="row-header"><span class="row-title">🎯 Epic &amp; Adventure</span><span class="row-explore">Explore All ›</span></div>
+        <div class="cards-track-wrap"><button type="button" class="slide-btn left" onclick="slide('epic',false)">‹</button><div class="cards-track" id="epic-track"></div><button type="button" class="slide-btn right" onclick="slide('epic',true)">›</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TV SHOWS -->
+  <div id="section-shows" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <h1 style="font-size:2rem;font-weight:900;margin-bottom:32px;">TV Shows</h1>
+    <div class="genre-tabs" id="shows-genre-tabs"></div>
+    <div class="browse-grid" id="shows-grid"></div>
+  </div>
+
+  <!-- MOVIES -->
+  <div id="section-movies" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <h1 style="font-size:2rem;font-weight:900;margin-bottom:32px;">Movies</h1>
+    <div class="genre-tabs" id="movies-genre-tabs"></div>
+    <div class="browse-grid" id="movies-grid"></div>
+  </div>
+
+  <!-- NEW & POPULAR -->
+  <div id="section-new" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <h1 style="font-size:2rem;font-weight:900;margin-bottom:32px;">New &amp; Popular</h1>
+    <div style="display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;">
+      <button type="button" class="genre-tab active" onclick="filterNewSection(this,'all')">Coming Soon</button>
+      <button type="button" class="genre-tab" onclick="filterNewSection(this,'trending')">Everyone's Watching</button>
+      <button type="button" class="genre-tab" onclick="filterNewSection(this,'series')">Top 10 TV</button>
+      <button type="button" class="genre-tab" onclick="filterNewSection(this,'movie')">Top 10 Movies</button>
+    </div>
+    <div class="browse-grid" id="new-grid"></div>
+  </div>
+
+  <!-- ANIME -->
+  <div id="section-anime" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <div class="category-page-header" style="margin-bottom:32px;">
+      <div style="font-size:2.5rem;margin-bottom:8px;">🎌</div>
+      <h1 style="font-size:2rem;font-weight:900;">Anime</h1>
+      <p style="color:var(--gray2);margin-top:6px;">The best anime series and films from Japan and beyond</p>
+    </div>
+    <div class="genre-tabs" id="anime-genre-tabs"></div>
+    <div class="browse-grid" id="anime-grid"></div>
+    <div id="anime-tmdb-rows"></div>
+  </div>
+
+  <!-- DOCUMENTARIES -->
+  <div id="section-documentaries" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <div class="category-page-header" style="margin-bottom:32px;">
+      <div style="font-size:2.5rem;margin-bottom:8px;">🎥</div>
+      <h1 style="font-size:2rem;font-weight:900;">Documentaries</h1>
+      <p style="color:var(--gray2);margin-top:6px;">True stories. Real impact. Watch the world through a new lens.</p>
+    </div>
+    <div class="genre-tabs" id="docs-genre-tabs"></div>
+    <div class="browse-grid" id="docs-grid"></div>
+    <div id="docs-tmdb-rows"></div>
+  </div>
+
+  <!-- STAND-UP -->
+  <div id="section-standup" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <div class="category-page-header" style="margin-bottom:32px;">
+      <div style="font-size:2.5rem;margin-bottom:8px;">🎤</div>
+      <h1 style="font-size:2rem;font-weight:900;">Stand-Up Comedy</h1>
+      <p style="color:var(--gray2);margin-top:6px;">The funniest specials from the world&apos;s best comedians</p>
+    </div>
+    <div class="genre-tabs" id="standup-genre-tabs"></div>
+    <div class="browse-grid" id="standup-grid"></div>
+    <div id="standup-tmdb-rows"></div>
+  </div>
+
+  <!-- INTERNATIONAL -->
+  <div id="section-international" class="app-section sf-fade" style="display:none;padding:100px 56px 60px;">
+    <div class="category-page-header" style="margin-bottom:32px;">
+      <div style="font-size:2.5rem;margin-bottom:8px;">🌍</div>
+      <h1 style="font-size:2rem;font-weight:900;">International</h1>
+      <p style="color:var(--gray2);margin-top:6px;">Stories from around the world in every language</p>
+    </div>
+    <div class="genre-tabs" id="intl-genre-tabs"></div>
+    <div class="browse-grid" id="intl-grid"></div>
+    <div id="intl-tmdb-rows"></div>
+  </div>
+
+  <!-- MY LIST -->
+  <div id="section-mylist" class="app-section sf-fade" style="display:none;">
+    <div class="mylist-page">
+      <h1>My List</h1>
+      <p style="color:var(--gray2);margin-bottom:24px;">Save shows and movies to watch later</p>
+      <div class="mylist-grid" id="mylist-grid"></div>
+    </div>
+  </div>
+
+  <!-- LIKED -->
+  <div id="section-liked" class="app-section sf-fade" style="display:none;">
+    <div class="mylist-page">
+      <h1>👍 Liked</h1>
+      <p style="color:var(--gray2);margin-bottom:24px;">Movies and shows you've liked</p>
+      <div class="mylist-grid" id="liked-grid"></div>
+    </div>
+  </div>
+
+  <!-- BROWSE -->
+  <div id="section-browse" class="app-section sf-fade" style="display:none;">
+    <div class="browse-page">
+      <h1 style="font-size:2rem;font-weight:900;margin-bottom:32px;">Browse by Language</h1>
+      <div class="genre-tabs">
+        <button type="button" class="genre-tab active" onclick="filterBrowseByLang(this,'All')">All</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'English')">English</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'Spanish')">Spanish</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'Korean')">Korean</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'Japanese')">Japanese</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'French')">French</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'Hindi')">Hindi</button>
+        <button type="button" class="genre-tab" onclick="filterBrowseByLang(this,'German')">German</button>
+      </div>
+      <div class="browse-grid" id="browse-grid"></div>
+    </div>
+  </div>
+
+  <!-- SEARCH RESULTS -->
+  <div id="section-search" class="app-section sf-fade" style="display:none;">
+    <div class="search-page">
+      <h2 id="search-heading" style="font-size:1.5rem;font-weight:700;margin-bottom:24px;">Popular Searches</h2>
+      <div class="search-filters">
+        <div class="search-filter-group"><label>Type</label><div class="search-categories"><button type="button" class="search-cat-btn active" onclick="filterSearch(this,'all')">All</button><button type="button" class="search-cat-btn" onclick="filterSearch(this,'series')">Series</button><button type="button" class="search-cat-btn" onclick="filterSearch(this,'movies')">Movies</button><button type="button" class="search-cat-btn" onclick="filterSearch(this,'originals')">Originals</button></div></div>
+        <div class="search-filter-group"><label>Genre</label><select id="search-genre-filter" onchange="applySearchFilters()" class="search-select"><option value="">All Genres</option><option>Action</option><option>Comedy</option><option>Drama</option><option>Horror</option><option>Thriller</option><option>Sci-Fi</option><option>Romance</option><option>Crime</option><option>Fantasy</option></select></div>
+        <div class="search-filter-group"><label>Year</label><select id="search-year-filter" onchange="applySearchFilters()" class="search-select"><option value="">All Years</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option></select></div>
+        <div class="search-filter-group"><label>Rating</label><select id="search-rating-filter" onchange="applySearchFilters()" class="search-select"><option value="">All Ratings</option><option>TV-MA</option><option>TV-14</option><option>PG-13</option><option>R</option></select></div>
+      </div>
+      <div id="search-no-results" style="display:none;text-align:center;padding:60px 24px;"><div style="font-size:60px;margin-bottom:16px;">🔍</div><div style="font-size:1.4rem;font-weight:700;margin-bottom:8px;">No results found</div><div style="color:var(--gray2);">Try different keywords or filters</div></div>
+      <div class="search-results-grid" id="search-grid" role="region" aria-label="Search results" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT -->
+  <div id="section-account" class="app-section sf-fade" style="display:none;">
+    <div class="account-page">
+      <div style="display:flex;gap:16px;margin-bottom:32px;flex-wrap:wrap;">
+        <button type="button" class="genre-tab active" onclick="switchAccountTab(this,'overview')">Overview</button>
+        <button type="button" class="genre-tab" onclick="switchAccountTab(this,'plans')">Plans</button>
+        <button type="button" class="genre-tab" onclick="switchAccountTab(this,'devices')">Devices</button>
+        <button type="button" class="genre-tab" onclick="switchAccountTab(this,'security')">Security</button>
+        <button type="button" class="genre-tab" onclick="switchAccountTab(this,'settings')">Settings</button>
+      </div>
+      <div id="account-overview">
+        <h1 style="margin-bottom:32px;">Account</h1>
+        <div class="account-section"><h3>Membership &amp; Billing</h3>
+          <div class="account-field"><div><div class="label" id="acc-email-disp">alex@example.com</div></div><a class="account-link" onclick="showToast('Email change form opened')">Change email</a></div>
+          <div class="account-field"><div><div class="label">Password: ••••••••</div></div><a class="account-link" onclick="showToast('📧 Password reset email sent!')">Change password</a></div>
+          <div class="account-field"><div><div class="label">Phone: +1 (555) 000-0000</div></div><a class="account-link" onclick="showToast('Phone updated!')">Change phone</a></div>
+        </div>
+        <div class="account-section"><h3>Plan Details</h3>
+          <div class="account-field"><div><div class="label" id="acc-plan">Premium</div><div class="val">$22.99/month</div></div><a class="account-link" onclick="navTo('payment')">Change plan</a></div>
+          <div class="account-field"><div><div class="label">Next billing date: June 1, 2025</div></div></div>
+        </div>
+        <div class="account-section"><h3>Profile &amp; Parental Controls</h3>
+          <div class="account-field">
+            <div style="display:flex;align-items:center;gap:12px;"><div class="nav-avatar" style="width:40px;height:40px;font-size:16px;" id="acc-avatar">A</div><div><div class="label" id="acc-name">Alex</div><div class="val">All Maturity Ratings</div></div></div>
+            <a class="account-link" onclick="openProfileEditor()">Manage</a>
+          </div>
+        </div>
+        <div class="account-section"><div class="account-field"><div><div class="val" style="color:var(--red);cursor:pointer;" onclick="confirmCancelMembership()">Cancel Membership</div></div></div></div>
+      </div>
+      <div id="account-plans" style="display:none;"><h1 style="margin-bottom:32px;">Current Plan</h1><div id="plans-display"></div><button type="button" class="btn-red" onclick="navTo('payment')">Change Plan</button></div>
+      <div id="account-devices" style="display:none;"><h1 style="margin-bottom:32px;">Manage Devices</h1><div id="devices-list"></div></div>
+      <div id="account-security" style="display:none;">
+        <h1 style="margin-bottom:32px;">Security</h1>
+        <div class="account-section"><h3>Two-Factor Authentication</h3>
+          <div class="account-field"><div><div class="label">Authenticator App</div><div class="val">Not set up</div></div><a class="account-link" onclick="showToast('2FA setup started!')">Set up</a></div>
+          <div class="account-field"><div><div class="label">SMS Authentication</div><div class="val">Not set up</div></div><a class="account-link" onclick="showToast('SMS 2FA setup started!')">Set up</a></div>
+        </div>
+        <div class="account-section"><h3>Login Activity</h3>
+          <div class="account-field"><div><div class="label">Windows PC — Chrome</div><div class="val">Current session • Lahore, PK</div></div></div>
+          <div class="account-field"><div><div class="label">iPhone 15 — iOS App</div><div class="val">2 days ago • Lahore, PK</div></div><a class="account-link" style="color:var(--red);" onclick="showToast('Device signed out')">Sign out</a></div>
+        </div>
+      </div>
+      <div id="account-settings" style="display:none;">
+        <h1 style="margin-bottom:32px;">Settings</h1>
+        <div class="account-section"><h3>Language</h3>
+          <div class="account-field"><div><div class="label">Display Language</div></div><select style="background:var(--dark3);border:1px solid var(--dark4);color:var(--white);padding:8px 16px;border-radius:4px;" onchange="showToast('Language updated!')"><option>English</option><option>Español</option><option>Français</option><option>Deutsch</option><option>اردو</option></select></div>
+        </div>
+        <div class="account-section"><h3>Playback Settings</h3>
+          <div class="account-field"><div><div class="label">Autoplay next episode</div></div><label class="toggle-switch"><input type="checkbox" checked onchange="showToast('Setting saved!')"><span class="toggle-track"></span></label></div>
+          <div class="account-field"><div><div class="label">Autoplay previews</div></div><label class="toggle-switch"><input type="checkbox" checked onchange="showToast('Setting saved!')"><span class="toggle-track"></span></label></div>
+          <div class="account-field"><div><div class="label">Data Usage per Screen</div></div><select style="background:var(--dark3);border:1px solid var(--dark4);color:var(--white);padding:8px 16px;border-radius:4px;" onchange="showToast('Quality set to '+this.value)"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra HD</option></select></div>
+        </div>
+        <div class="account-section"><h3>Notifications</h3>
+          <div class="account-field"><div><div class="label">Email notifications</div></div><label class="toggle-switch"><input type="checkbox" checked onchange="showToast('Notifications '+(this.checked?'enabled':'disabled'))"><span class="toggle-track"></span></label></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT -->
+  <div id="section-payment" class="app-section sf-fade" style="display:none;">
+    <div class="payment-page">
+      <div style="max-width:1100px;margin:0 auto;">
+        <h1>Choose your plan</h1>
+        <p class="payment-subtitle">Unlimited movies, TV shows and more. Starts at just $6.99/month.</p>
+        <div class="payment-plans" id="payment-plans"></div>
+        <div class="payment-form-section">
+          <div class="payment-methods">
+            <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px;">Payment Method</h2>
+            <div class="pm-tabs">
+              <button type="button" class="pm-tab active" onclick="switchPM(this,'card')"><span class="pm-tab-icon">💳</span> Credit/Debit Card</button>
+              <button type="button" class="pm-tab" onclick="switchPM(this,'paypal')"><span class="pm-tab-icon">🅿️</span> PayPal</button>
+              <button type="button" class="pm-tab" onclick="switchPM(this,'stripe')"><span class="pm-tab-icon">⚡</span> Stripe</button>
+              <button type="button" class="pm-tab" onclick="switchPM(this,'jazzcash')"><span class="pm-tab-icon">📱</span> JazzCash</button>
+              <button type="button" class="pm-tab" onclick="switchPM(this,'easypaisa')"><span class="pm-tab-icon">💚</span> Easypaisa</button>
+            </div>
+            <div id="pm-card" class="pm-form">
+              <h3>CARD DETAILS</h3>
+              <!-- SECURITY FIX: Raw card inputs removed (PCI-DSS violation).
+                   Card data must never touch your JS. Use Stripe.js Elements so
+                   data goes directly to Stripe's servers.
+                   Implementation: load Stripe.js, create a PaymentElement, mount it here.
+                   See: https://stripe.com/docs/payments/payment-element -->
+              <div id="stripe-payment-element" style="padding:20px;border:1px dashed var(--gray2);border-radius:6px;color:var(--gray2);font-size:14px;text-align:center;">
+                <div style="font-size:28px;margin-bottom:8px;">💳</div>
+                <strong style="color:var(--white);">Secure Card Entry</strong><br>
+                Powered by Stripe. Your card details are entered directly<br>
+                in Stripe's secure iframe — StreamFlix never sees them.<br>
+                <span style="font-size:12px;opacity:0.6;">(Mount Stripe PaymentElement here in production)</span>
+              </div>
+            </div>
+            <div id="pm-paypal" class="pm-form" style="display:none;"><h3>PAYPAL</h3><p style="color:var(--gray2);margin-bottom:20px;">You'll be redirected to PayPal to complete your payment securely.</p><button type="button" class="btn-paypal" onclick="processPayment()"><span style="color:#009cde;">Pay</span><span style="color:#012169;">Pal</span> — Pay Now</button></div>
+            <div id="pm-stripe" class="pm-form" style="display:none;"><h3>STRIPE</h3><p style="color:var(--gray2);margin-bottom:20px;">Powered by Stripe.</p><div class="pm-input-group"><label>Email</label><input type="email" placeholder="your@email.com"></div><div class="pm-input-group"><label>Card Number</label><input type="text" placeholder="4242 4242 4242 4242" maxlength="19" oninput="formatCard(this)"></div></div>
+            <div id="pm-jazzcash" class="pm-form" style="display:none;"><h3>JAZZCASH</h3><div class="pm-input-group"><label>Mobile Number</label><input type="tel" placeholder="0300-1234567"></div><div class="pm-input-group"><label>MPIN</label><input type="password" placeholder="6-digit MPIN" maxlength="6"></div></div>
+            <div id="pm-easypaisa" class="pm-form" style="display:none;"><h3>EASYPAISA</h3><div class="pm-input-group"><label>Mobile Number</label><input type="tel" placeholder="0300-1234567"></div><div class="pm-input-group"><label>PIN</label><input type="password" placeholder="4-digit PIN" maxlength="4"></div></div>
+          </div>
+          <div>
+            <div class="payment-summary">
+              <h3>Order Summary</h3>
+              <div class="summary-row"><span id="sum-plan">Premium Plan</span><span id="sum-price">$22.99</span></div>
+              <div class="summary-row"><span>Tax (0%)</span><span>$0.00</span></div>
+              <div class="summary-row"><span>Trial period</span><span style="color:var(--green);">FREE</span></div>
+              <div class="summary-row total"><span>Total due today</span><span id="sum-total">$0.00</span></div>
+              <p style="font-size:13px;color:var(--gray2);margin-top:12px;">After free trial: <span id="sum-after">$22.99/month</span>.</p>
+              <button type="button" class="pay-now-btn" onclick="processPayment()">Start Membership</button>
+              <div class="secure-badge">🔒 Secure payment powered by 256-bit SSL</div>
+            </div>
+            <div style="background:var(--dark2);border-radius:8px;padding:20px;margin-top:16px;"><div style="font-weight:700;margin-bottom:12px;">What's included:</div><ul style="list-style:none;font-size:14px;color:var(--gray2);"><li style="padding:4px 0;">✓ Unlimited ad-free streaming</li><li style="padding:4px 0;">✓ 4K Ultra HD + HDR</li><li style="padding:4px 0;">✓ Download on 6 devices</li><li style="padding:4px 0;">✓ Cancel anytime</li></ul></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOADS -->
+  <div id="section-downloads" class="app-section sf-fade" style="display:none;">
+    <div class="downloads-page">
+      <h1>My Downloads</h1>
+      <p>Watch downloaded titles when you're offline</p>
+      <div class="storage-info">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px;"><span>Storage Used</span><span>0 MB / 25 GB</span></div>
+        <div class="storage-bar-wrap"><div class="storage-bar" style="width:0%;"></div></div>
+        <div style="font-size:13px;color:var(--gray2);">20.8 GB available</div>
+      </div>
+      <div id="downloads-list"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="section-admin" class="app-section sf-fade" style="display:none;">
+    <div class="admin-page" style="padding-top:80px;">
+      <div class="admin-grid">
+        <div class="admin-sidebar"><h2>Admin Panel</h2>
+          <ul class="admin-menu">
+            <li><a href="#" class="active" onclick="showAdminSection(this,'dashboard');return false;"><span class="icon">📊</span> Dashboard</a></li>
+            <li><a href="#" onclick="showAdminSection(this,'users');return false;"><span class="icon">👥</span> Users</a></li>
+            <li><a href="#" onclick="showAdminSection(this,'content');return false;"><span class="icon">🎬</span> Content</a></li>
+            <li><a href="#" onclick="showAdminSection(this,'subscriptions');return false;"><span class="icon">💳</span> Subscriptions</a></li>
+            <li><a href="#" onclick="showAdminSection(this,'analytics');return false;"><span class="icon">📈</span> Analytics</a></li>
+            <li><a href="#" onclick="showAdminSection(this,'notifications');return false;"><span class="icon">🔔</span> Notifications</a></li>
+            <li><a href="#" onclick="showAdminSection(this,'settings');return false;"><span class="icon">⚙️</span> Settings</a></li>
+          </ul>
+        </div>
+        <div class="admin-content" id="admin-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIDEO PLAYER -->
+  <div class="player-page" id="player-page">
+    <div class="player-video-area" id="player-video-area" ontouchstart="showPlayerControlsMobile()">
+      <video id="real-video" class="real-video" style="display:none;" preload="none"></video>
+      <div class="player-fake-video" id="player-fake-video"><img src="" alt="" class="player-fake-poster" id="player-poster"></div>
+      <div class="subtitle-track" id="subtitle-track" style="display:none;"><span class="subtitle-text" id="subtitle-text"></span></div>
+      <div class="next-episode-bubble" id="next-ep-bubble">
+        <div style="font-size:13px;color:var(--gray2);">Next Episode</div>
+        <div id="next-ep-title" style="font-weight:700;font-size:15px;"></div>
+        <button type="button" class="next-ep-btn" onclick="playNextEpisode()">▶ Play Next</button>
+      </div>
+      <div class="player-overlay" id="player-overlay">
+        <div class="player-top"><button type="button" class="player-close-btn" onclick="closePlayer()">← <span id="player-back-title">Back to Browse</span></button></div>
+        <div class="player-center">
+          <button type="button" onclick="seekBack()" style="font-size:28px;background:none;border:none;color:#fff;cursor:pointer;">⏪</button>
+          <button type="button" class="player-main-btn" id="player-play-btn" onclick="togglePlay()">⏸</button>
+          <button type="button" onclick="seekFwd()" style="font-size:28px;background:none;border:none;color:#fff;cursor:pointer;">⏩</button>
+        </div>
+        <div class="player-bottom">
+          <div class="player-progress"><input type="range" class="player-seek" id="player-seek" min="0" max="100" value="0" oninput="updateSeek(this.value)"></div>
+          <div class="player-controls-row">
+            <button type="button" class="player-ctrl-btn" onclick="togglePlay()" id="ctrl-play">⏸</button>
+            <button type="button" class="player-ctrl-btn" onclick="skipIntro()">⏭ Skip Intro</button>
+            <input type="range" class="player-vol-slider" id="vol-slider" min="0" max="100" value="80" oninput="setVolume(this.value)">
+            <button type="button" class="player-ctrl-btn" id="mute-btn" onclick="toggleMute()">🔊</button>
+            <span class="player-time"><span id="player-current">0:00</span> / <span id="player-total">1:28:40</span></span>
+            <span class="player-title" id="player-title">Loading...</span>
+            <div class="player-right-ctrls">
+              <select class="player-speed-select" onchange="changeSubtitle(this.value)"><option value="off">CC Off</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select>
+              <select class="player-speed-select" onchange="changeAudio(this.value)"><option value="en">English</option><option value="es">Español (Dubbed)</option></select>
+              <select class="player-speed-select" onchange="changeSpeed(this.value)"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+              <button type="button" class="player-ctrl-btn" onclick="toggleFullscreen()">⛶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOVIE MODAL -->
+  <div class="modal-overlay" id="movie-modal" onclick="handleModalClick(event)" role="dialog" aria-modal="true" aria-label="Movie details">
+    <div class="modal-box" id="modal-box">
+      <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-hero"><img src="" alt="" id="modal-hero-img"><div class="modal-hero-overlay"></div>
+        <div class="modal-hero-btns">
+          <button type="button" class="btn-play" id="modal-play-btn"><span>▶</span> Play</button>
+          <button type="button" class="card-btn" id="modal-mylist-btn" onclick="toggleMyList()">＋</button>
+          <button type="button" class="card-btn" id="modal-like-btn" onclick="toggleLike()">👍</button>
+          <button type="button" class="card-btn" onclick="shareContent()">⟳</button>
+        </div>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Nav -->
+<div style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:499;display:none;" id="mobile-nav-overlay" onclick="closeMobileNav()"></div>
+<div style="position:fixed;top:0;left:-280px;bottom:0;width:280px;background:var(--dark2);z-index:500;transition:left 0.3s ease;overflow-y:auto;padding:80px 0 40px;" id="mobile-nav-drawer">
+  <button type="button" onclick="closeMobileNav()" style="position:absolute;top:20px;right:20px;background:none;border:none;color:var(--white);font-size:24px;cursor:pointer;">✕</button>
+  <a href="#" onclick="navTo('home');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">🏠 Home</a>
+  <a href="#" onclick="navTo('shows');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">📺 TV Shows</a>
+  <a href="#" onclick="navTo('movies');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">🎬 Movies</a>
+  <a href="#" onclick="navTo('mylist');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">📋 My List</a>
+  <a href="#" onclick="navTo('liked');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">👍 Liked</a>
+  <a href="#" onclick="navTo('downloads');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">⬇️ Downloads</a>
+  <a href="#" onclick="navTo('anime');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">🎌 Anime</a>
+  <a href="#" onclick="navTo('documentaries');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">🎥 Documentaries</a>
+  <a href="#" onclick="navTo('standup');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">🎤 Stand-Up</a>
+  <a href="#" onclick="navTo('international');closeMobileNav();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--gray2);border-bottom:1px solid var(--dark3);">🌍 International</a>
+  <a href="#" onclick="doLogout();return false;" style="display:block;padding:14px 28px;font-size:16px;color:var(--red);">Sign Out</a>
+</div>
+
+<button type="button" id="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
+<div class="toast" id="toast"><span class="toast-icon" id="toast-icon">✓</span><span id="toast-msg"></span></div>
+<div id="shortcut-hint" class="shortcut-hint" style="display:none;">Space=Play/Pause &nbsp;|&nbsp; ←→=Seek &nbsp;|&nbsp; F=Fullscreen &nbsp;|&nbsp; M=Mute &nbsp;|&nbsp; Esc=Exit</div>
+
+<div id="kids-overlay" style="display:none;position:fixed;inset:0;background:#1a1a2e;z-index:800;overflow-y:auto;padding:60px 40px 40px;" role="dialog" aria-modal="true" aria-label="Kids Mode"><button type="button" onclick="closeKidsMode()" aria-label="Close Kids Mode" style="position:absolute;top:20px;right:24px;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;">✕</button><div style="text-align:center;margin-bottom:32px;"><div style="font-size:3rem;">🧒</div><div style="font-size:2rem;font-weight:900;color:#fff;">StreamFlix Kids</div><div style="color:rgba(255,255,255,0.6);margin-top:8px;">Safe, fun content just for kids</div></div><div id="kids-content"></div></div>
+<!-- Code splitting: data → player → ui (perf layer) → app logic -->
+<script src="data.js"></script>
+<!-- player.js removed: was empty stub, all functions are in script.js -->
+<script src="ui.js"></script>
+<script src="script.js"></script>
+<script src="tmdb-features.js"></script>
+<!-- backend.js removed: server-side module, non-functional in browser/file:// context -->
+<script src="ui-enhancements.js"></script>
+<script src="features-new.js"></script>
+</body>
+</html>
